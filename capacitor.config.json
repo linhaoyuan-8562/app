@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.linhaoyuan8562.mathlab",
+  "appName": "MathLab 数学实验室",
+  "webDir": "dist",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
