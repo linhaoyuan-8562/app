@@ -1,8 +1,32 @@
-import React,{useState,useEffect,useRef} from 'react';
-import {createRoot} from 'react-dom/client';
-import {quadratic,vertex} from './math';
+import { Capacitor } from '@capacitor/core';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
 import './style.css';
-function App(){const [a,setA]=useState(1),[b,setB]=useState(0),[c,setC]=useState(0);const canvas=useRef<HTMLCanvasElement>(null);const v=vertex(a,b,c);
-useEffect(()=>{const el=canvas.current;if(!el)return;const draw=()=>{const r=el.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);el.width=r.width*d;el.height=r.height*d;const g=el.getContext('2d');if(!g)return;g.scale(d,d);const w=r.width,h=r.height,s=Math.min(w,h)/14,X=(x:number)=>w/2+x*s,Y=(y:number)=>h/2-y*s;g.strokeStyle='#34465a';g.lineWidth=1;for(let i=-7;i<=7;i++){g.beginPath();g.moveTo(X(i),0);g.lineTo(X(i),h);g.moveTo(0,Y(i));g.lineTo(w,Y(i));g.stroke()}g.strokeStyle='#9db0c4';g.beginPath();g.moveTo(0,Y(0));g.lineTo(w,Y(0));g.moveTo(X(0),0);g.lineTo(X(0),h);g.stroke();g.fillStyle='#c9e2f9';g.font='12px sans-serif';g.fillText('x',w-13,Y(0)-5);g.fillText('y',X(0)+6,13);g.fillText('0',X(0)+5,Y(0)+14);g.strokeStyle='#75def5';g.lineWidth=2.5;g.beginPath();for(let p=0;p<=w;p++){const x=(p-w/2)/s,y=Y(quadratic(a,b,c,x));p===0?g.moveTo(p,y):g.lineTo(p,y)}g.stroke()};draw();const ro=new ResizeObserver(draw);ro.observe(el);return()=>ro.disconnect()},[a,b,c]);
-return <main><header><h1>MathLab</h1><span>初始化演示 · 尚未完成首版</span></header><article><h2>二次函数实验</h2><p>移动参数，观察图像和顶点如何变化。</p><div className="lab"><canvas ref={canvas} aria-label="函数图像"/><section>{[['a',a,setA],['b',b,setB],['c',c,setC]].map(([k,value,set])=><label key={String(k)}>{String(k)} <output>{String(value)}</output><input type="range" min={-5} max={5} step={1} value={Number(value)} onChange={e=>(set as React.Dispatch<React.SetStateAction<number>>)(Number(e.target.value))}/></label>)}<p>{v?'顶点：('+v.map(n=>Number(n.toFixed(2))).join('，')+')':'a = 0 时不是二次函数'}</p><button onClick={()=>{setA(1);setB(0);setC(0)}}>重置</button></section></div></article></main>}
-createRoot(document.getElementById('root')!).render(<App/>);
+
+createRoot(document.getElementById('root')!).render(<App />);
+
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
+  const notify = (detail: string) => window.dispatchEvent(new CustomEvent('mathlab-worker', { detail }));
+  const startWorker = async () => {
+    try {
+      const worker = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      const watch = () => worker.installing?.addEventListener('statechange', event => {
+        const installing = event.target as ServiceWorker;
+        if (installing.state === 'redundant') notify('离线资源尚未更新，请联网后重新打开。');
+      });
+      worker.addEventListener('updatefound', watch);
+      watch();
+      let controlled = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (controlled) window.location.reload();
+        controlled = true;
+      });
+      await navigator.serviceWorker.ready;
+      document.documentElement.dataset.offlineReady = 'true';
+    } catch {
+      notify('当前浏览器无法启用离线缓存。');
+    }
+  };
+  if (document.readyState === 'complete') void startWorker();
+  else window.addEventListener('load', startWorker, { once: true });
+}
